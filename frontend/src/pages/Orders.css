@@ -1,5 +1,5 @@
 .orders-container {
-  max-width: 900px;
+  max-width: 1200px;
   margin: 2rem auto;
   padding: 2rem;
   background: #fff;
@@ -12,35 +12,44 @@
   margin-bottom: 2rem;
   color: #2d3748;
 }
-.orders-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.5rem;
+.orders-table-wrapper {
+  overflow-x: auto;
 }
-.order-card {
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.orders-table th,
+.orders-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+.orders-table th {
   background: #f7fafc;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  padding: 1.5rem;
-  transition: box-shadow 0.2s;
+  font-weight: 600;
+  color: #4a5568;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
 }
-.order-card:hover {
-  box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+.orders-table tbody tr:hover {
+  background: #f7fafc;
 }
-.order-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
+.orders-table tbody tr {
+  transition: background 0.2s;
 }
-.order-id {
-  font-weight: bold;
-  color: #3182ce;
+.order-items-list {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.85rem;
+  color: #4a5568;
 }
 .order-status {
   padding: 0.25em 0.75em;
   border-radius: 8px;
-  font-size: 0.95em;
+  font-size: 0.85em;
   font-weight: 500;
   background: #e2e8f0;
   color: #2d3748;
