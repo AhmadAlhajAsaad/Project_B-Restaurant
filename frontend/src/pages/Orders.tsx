@@ -31,34 +31,49 @@ const Orders: React.FC = () => {
       {orders.length === 0 ? (
         <p className="orders-empty">No orders found.</p>
       ) : (
-        <div className="orders-list">
-          {orders.map((order) => (
-            <div className="order-card" key={order.id}>
-              <div className="order-header">
-                <span className="order-id">Order #{order.id}</span>
-                <span className={`order-status status-${order.status?.toLowerCase()}`}>{order.status}</span>
-              </div>
-              <div className="order-details">
-                <div><strong>Name:</strong> {order.customerName}</div>
-                <div><strong>Email:</strong> {order.customerEmail}</div>
-                <div><strong>Phone:</strong> {order.customerPhone}</div>
-                <div><strong>Date:</strong> {order.createdAt ? new Date(order.createdAt).toLocaleString() : '-'}</div>
-                <div><strong>Total:</strong> ${order.totalAmount.toFixed(2)}</div>
-              </div>
-              {order.orderItems && order.orderItems.length > 0 && (
-                <div className="order-items">
-                  <strong>Items:</strong>
-                  <ul>
-                    {order.orderItems.map((item, idx) => (
-                      <li key={idx}>
-                        {item.menuItemName} x{item.quantity} (${item.price.toFixed(2)})
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          ))}
+        <div className="orders-table-wrapper">
+          <table className="orders-table">
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Date</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Items</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>#{order.id}</td>
+                  <td>{order.customerName}</td>
+                  <td>{order.customerEmail}</td>
+                  <td>{order.customerPhone}</td>
+                  <td>{order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '-'}</td>
+                  <td>${order.totalAmount.toFixed(2)}</td>
+                  <td>
+                    <span className={`order-status status-${order.status?.toLowerCase()}`}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td>
+                    {order.orderItems && order.orderItems.length > 0 ? (
+                      <ul className="order-items-list">
+                        {order.orderItems.map((item, idx) => (
+                          <li key={idx}>
+                            {item.menuItemName} x{item.quantity}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : '-'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
