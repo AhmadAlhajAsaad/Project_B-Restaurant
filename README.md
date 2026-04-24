@@ -210,4 +210,4 @@ dotnet ef database update
 
 ## License
 
-This project is for educational purposes.
+This project serves educational purposes only.
