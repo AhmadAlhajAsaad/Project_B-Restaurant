@@ -1,182 +1,151 @@
 # Restaurant Website
 
-A full-stack restaurant website built with C# ASP.NET Core Web API, React, TypeScript, and SQL Server.
+A full-stack restaurant website built with an ASP.NET Core Web API (C#), React with TypeScript, and an SQLite database.
 
 ## Features
 
-- **Menu Management**: Browse menu items by category
-- **Online Ordering**: Add items to cart and place orders
-- **Reservations**: Book tables online
-- **RESTful API**: Complete CRUD operations for all entities
+- **Restaurant information**: opening hours, location and contact details on the home page
+- **Menu**: browse dishes, filtered by category
+- **Reservations**: book a table online; the API only accepts times within opening hours
+- **Online ordering**: add dishes to a cart and place a delivery order
+- **Order history**: table of all placed orders
+- **All reservations**: overview of all bookings
+- **REST API**: create, read, update and delete for menu items, reservations and orders, documented with Swagger
+
+An admin login is not built yet. Until it is, the order history and reservation overview are visible to anyone. See the [project plan](docs/Project_Plan.md).
 
 ## Technology Stack
 
 ### Backend
-- C# / ASP.NET Core 8.0
-- Entity Framework Core
-- SQL Server
-- RESTful API with Swagger documentation
+- C# / ASP.NET Core 8.0 Web API
+- Entity Framework Core 8
+- SQLite (database file `Backend/RestaurantAPI/RestaurantDB.db`)
+- Swagger for API documentation
 
 ### Frontend
-- React 18
-- TypeScript
+- React 18 with TypeScript
 - React Router for navigation
 - Axios for API calls
-- CSS3 for styling
+- Plain CSS for styling
 
 ## Prerequisites
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- [SQL Server](https://www.microsoft.com/sql-server) (Express or higher)
+- [Node.js](https://nodejs.org/) 16 or higher
 - Visual Studio 2022 or VS Code
+
+No database server is needed: SQLite stores the database in a single file.
+
+## Project Structure
+
+```
+Backend/RestaurantAPI/   ASP.NET Core Web API (controllers, models, database)
+frontend/                React + TypeScript app
+docs/                    Project plan, requirements, architecture and database docs
+```
 
 ## Setup Instructions
 
 ### Backend Setup
 
-1. Navigate to the Backend directory:
-   ```powershell
+1. Go to the API project:
+   ```shell
    cd Backend/RestaurantAPI
    ```
 
-2. Update the connection string in `appsettings.json` if needed:
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Server=localhost;Database=RestaurantDB;Trusted_Connection=True;TrustServerCertificate=True;"
-   }
-   ```
-
-3. Install Entity Framework tools (if not already installed):
-   ```powershell
+2. Install the Entity Framework tools (once per machine):
+   ```shell
    dotnet tool install --global dotnet-ef
    ```
 
-4. Create the database and run migrations:
-   ```powershell
-   dotnet ef migrations add InitialCreate
+3. Create or update the database. This applies the existing migrations and adds 5 sample menu items:
+   ```shell
    dotnet ef database update
    ```
 
-5. Run the backend API:
-   ```powershell
+4. Start the API:
+   ```shell
    dotnet run
    ```
+   In VS Code you can also run the task **Run backend API** (Terminal → Run Task).
 
-   The API will be available at `https://localhost:7001` (or similar, check console output)
-   Swagger documentation: `https://localhost:7001/swagger`
+5. Check that it works:
+   - Swagger UI: http://localhost:5000/swagger
+   - Example endpoint: http://localhost:5000/api/MenuItems
 
-## Verifying the API
-
-To verify your API is working:
-
-- Visit http://localhost:5000/swagger/index.html to see the Swagger UI (if enabled).
-- Or, try accessing a specific controller endpoint, such as http://localhost:5000/api/MenuItems (replace with your actual route).
+The connection string is in `appsettings.json` (`Data Source=RestaurantDB.db`). The reservation opening hours are there too, under `RestaurantHours`.
 
 ### Frontend Setup
 
-1. Navigate to the frontend directory:
-   ```powershell
+1. Go to the frontend folder:
+   ```shell
    cd frontend
    ```
 
 2. Install dependencies:
-   ```powershell
+   ```shell
    npm install
    ```
 
-3. Update the API base URL in `src/services/api.ts` if your backend is running on a different port:
-   ```typescript
-   const API_BASE_URL = 'https://localhost:7001/api';
-   ```
-
-4. Start the development server:
-   ```powershell
+3. Start the development server:
+   ```shell
    npm start
    ```
+   The app opens at http://localhost:3000.
 
-   The app will open in your browser at `http://localhost:3000`
+The frontend calls the API at `http://localhost:5000/api`. If you run the API on another port, change `API_BASE_URL` in `src/services/api.ts`.
 
 ## API Endpoints
 
 ### Menu Items
 - `GET /api/MenuItems` - Get all menu items
-- `GET /api/MenuItems/{id}` - Get specific menu item
-- `GET /api/MenuItems/category/{category}` - Get items by category
-- `POST /api/MenuItems` - Create new menu item
-- `PUT /api/MenuItems/{id}` - Update menu item
-- `DELETE /api/MenuItems/{id}` - Delete menu item
+- `GET /api/MenuItems/{id}` - Get one menu item
+- `GET /api/MenuItems/category/{category}` - Get items in a category
+- `POST /api/MenuItems` - Create a menu item
+- `PUT /api/MenuItems/{id}` - Update a menu item
+- `DELETE /api/MenuItems/{id}` - Delete a menu item
 
 ### Reservations
 - `GET /api/Reservations` - Get all reservations
-- `GET /api/Reservations/{id}` - Get specific reservation
-- `POST /api/Reservations` - Create new reservation
-- `PUT /api/Reservations/{id}` - Update reservation
-- `PATCH /api/Reservations/{id}/status` - Update reservation status
-- `DELETE /api/Reservations/{id}` - Delete reservation
+- `GET /api/Reservations/{id}` - Get one reservation
+- `POST /api/Reservations` - Create a reservation (only within opening hours)
+- `PUT /api/Reservations/{id}` - Update a reservation
+- `PATCH /api/Reservations/{id}/status` - Update the status (Pending, Confirmed, Cancelled)
+- `DELETE /api/Reservations/{id}` - Delete a reservation
 
 ### Orders
-- `GET /api/Orders` - Get all orders
-- `GET /api/Orders/{id}` - Get specific order
-- `POST /api/Orders` - Create new order
-- `PUT /api/Orders/{id}` - Update order
-- `PATCH /api/Orders/{id}/status` - Update order status
-- `DELETE /api/Orders/{id}` - Delete order
+- `GET /api/Orders` - Get all orders, including their items
+- `GET /api/Orders/{id}` - Get one order
+- `POST /api/Orders` - Create an order with its items
+- `PUT /api/Orders/{id}` - Update an order
+- `PATCH /api/Orders/{id}/status` - Update the status (New, Preparing, Ready, Delivered, Cancelled)
+- `DELETE /api/Orders/{id}` - Delete an order and its items
 
-## Database Schema
+None of the endpoints require a login yet.
 
-### MenuItems
-- Id (int, PK)
-- Name (string)
-- Description (string)
-- Price (decimal)
-- Category (string)
-- ImageUrl (string, nullable)
-- IsAvailable (bool)
-- CreatedAt (DateTime)
+## Database
 
-### Reservations
-- Id (int, PK)
-- CustomerName (string)
-- CustomerEmail (string)
-- CustomerPhone (string)
-- ReservationDate (DateTime)
-- ReservationTime (TimeSpan)
-- NumberOfGuests (int)
-- SpecialRequests (string, nullable)
-- Status (string)
-- CreatedAt (DateTime)
+Four tables: `MenuItems`, `Reservations`, `Orders` and `OrderItems` (one order has many order items). Columns, sample data, queries and how to switch to SQL Server are in [docs/DATABASE.md](docs/DATABASE.md).
 
-### Orders
-- Id (int, PK)
-- CustomerName (string)
-- CustomerEmail (string)
-- CustomerPhone (string)
-- DeliveryAddress (string)
-- TotalAmount (decimal)
-- Status (string)
-- CreatedAt (DateTime)
-- OrderItems (List<OrderItem>)
+## Documentation
 
-### OrderItems
-- Id (int, PK)
-- OrderId (int, FK)
-- MenuItemId (int)
-- MenuItemName (string)
-- Price (decimal)
-- Quantity (int)
+- [Project plan](docs/Project_Plan.md) — phases, status, next steps and risks
+- [Functional & non-functional requirements](docs/Func_and_nonfunc.md)
+- [System architecture](docs/System_Architecture_Diagram.md)
+- [Database](docs/DATABASE.md)
+- [Backend README](Backend/README.md) and [frontend README](frontend/README.md)
 
 ## Development
 
 ### Adding New Features
 
-1. **Backend**: Add controllers in `Controllers/`, models in `Models/`, and update `RestaurantDbContext.cs`
-2. **Frontend**: Add pages in `pages/`, services in `services/`, and update routing in `App.tsx`
+1. **Backend**: add controllers in `Controllers/`, models in `Models/`, and register new tables in `Data/RestaurantDbContext.cs`
+2. **Frontend**: add pages in `src/pages/`, API calls in `src/services/`, and routes in `src/App.tsx`
 
 ### Running Migrations
 
 After changing models:
-```powershell
+```shell
 cd Backend/RestaurantAPI
 dotnet ef migrations add YourMigrationName
 dotnet ef database update
@@ -184,29 +153,27 @@ dotnet ef database update
 
 ## Troubleshooting
 
-### CORS Issues
-- Ensure the backend CORS policy includes your frontend URL
-- Check `Program.cs` for CORS configuration
+### CORS errors
+- The API allows requests from `http://localhost:3000` and `http://localhost:5173`. If the frontend runs elsewhere, add its URL in `Program.cs`.
 
-### Database Connection Issues
-- Verify SQL Server is running
-- Check connection string in `appsettings.json`
-- Ensure database has been created with `dotnet ef database update`
+### Database errors (for example "no such table")
+- Run `dotnet ef database update` in `Backend/RestaurantAPI`.
+- To start with a fresh database, delete `RestaurantDB.db` and run `dotnet ef database update` again.
 
-### Port Conflicts
-- Backend: Change port in `Properties/launchSettings.json`
-- Frontend: Set PORT environment variable or change in package.json
+### Port conflicts
+- Backend: change `applicationUrl` in `Properties/launchSettings.json`, and update `API_BASE_URL` in the frontend to match.
+- Frontend: set the `PORT` environment variable before `npm start`.
+
+### Build error MSB4062 in the VS Code terminal
+If `dotnet run` in the VS Code terminal fails with *"Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask task could not be loaded … System.Runtime, Version=10.0.0.0"*, the cause is the C# Dev Kit extension, not the project. It needs the .NET 10 SDK, and only .NET 8 is installed. Either install the .NET 10 SDK, or run:
+```shell
+dotnet run --property:EnableProjectDataOnBuild=false
+```
+Running from a terminal outside VS Code also works.
 
 ## Future Enhancements
 
-- User authentication and authorization
-- Admin dashboard for managing menu and orders
-- Payment integration
-- Email notifications
-- Image upload for menu items
-- Reviews and ratings
-- Order tracking
-- Mobile responsive design improvements
+See [Future Enhancements in the project plan](docs/Project_Plan.md#future-enhancements). Admin login and management pages are planned next (Phase 4).
 
 ## License
 
