@@ -37,7 +37,7 @@ A full-stack restaurant website built with C# ASP.NET Core Web API, React, TypeS
 
 1. Navigate to the Backend directory:
    ```powershell
-   cd Backend\RestaurantAPI
+   cd Backend/RestaurantAPI
    ```
 
 2. Update the connection string in `appsettings.json` if needed:
@@ -177,7 +177,7 @@ To verify your API is working:
 
 After changing models:
 ```powershell
-cd Backend\RestaurantAPI
+cd Backend/RestaurantAPI
 dotnet ef migrations add YourMigrationName
 dotnet ef database update
 ```
