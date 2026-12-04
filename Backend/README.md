@@ -1,51 +1,58 @@
 # Backend API
 
-ASP.NET Core Web API for the restaurant website.
+ASP.NET Core 8 Web API for the restaurant website, using Entity Framework Core with SQLite.
 
 ## Quick Start
 
-1. Update connection string in `appsettings.json`
-2. Run migrations: `dotnet ef database update`
+Run these in `Backend/RestaurantAPI`:
+
+1. Install the EF Core tools (once per machine): `dotnet tool install --global dotnet-ef`
+2. Create or update the database: `dotnet ef database update`
 3. Start the API: `dotnet run`
-4. Visit Swagger UI: `https://localhost:7001/swagger`
+4. Open Swagger UI: http://localhost:5000/swagger
 
 ## Project Structure
 
 ```
 RestaurantAPI/
-├── Controllers/         # API endpoints
+├── Controllers/                    API endpoints
 │   ├── MenuItemsController.cs
 │   ├── ReservationsController.cs
 │   └── OrdersController.cs
-├── Models/             # Data models
+├── Models/                         Data models
 │   ├── MenuItem.cs
 │   ├── Reservation.cs
-│   └── Order.cs
-├── Data/               # Database context
-│   └── RestaurantDbContext.cs
-├── Program.cs          # Application entry point
-└── appsettings.json    # Configuration
+│   └── Order.cs                    Order and OrderItem
+├── Data/
+│   ├── RestaurantDbContext.cs      Tables, relationships and sample data
+│   └── RestaurantDbContextFactory.cs   Used by the dotnet ef tools
+├── Migrations/                     Database schema history
+├── Properties/launchSettings.json  Ports (http://localhost:5000)
+├── Program.cs                      Startup: database, CORS, Swagger
+├── appsettings.json                Connection string and opening hours
+└── RestaurantDB.db                 SQLite database file
 ```
 
-## Database Setup
+The controllers talk to the database directly through `RestaurantDbContext`; there is no separate service layer.
 
-### Initial Migration
-```powershell
-dotnet ef migrations add InitialCreate
-dotnet ef database update
-```
+## Database
+
+The database is a single SQLite file, `RestaurantDB.db`, next to the project. No database server is needed. Details are in [docs/DATABASE.md](../docs/DATABASE.md).
 
 ### Update After Model Changes
-```powershell
+```shell
 dotnet ef migrations add YourMigrationName
 dotnet ef database update
 ```
 
+### Start With a Fresh Database
+Delete `RestaurantDB.db`, then run `dotnet ef database update`. This recreates the tables and the 5 sample menu items.
+
 ## Testing the API
 
-Use Swagger UI at `https://localhost:7001/swagger` or tools like Postman.
+Use Swagger UI at http://localhost:5000/swagger, or a tool like Postman.
 
-### Example: Create Menu Item
+### Example: Create a Menu Item
 ```http
 POST /api/MenuItems
 Content-Type: application/json
@@ -59,19 +66,47 @@ Content-Type: application/json
 }
 ```
 
+### Example: Update an Order Status
+The body is a JSON string:
+```http
+PATCH /api/Orders/1/status
+Content-Type: application/json
+
+"Preparing"
+```
+
 ## Configuration
 
 ### Connection String
-Update in `appsettings.json`:
+In `appsettings.json`:
 ```json
 "ConnectionStrings": {
-  "DefaultConnection": "Server=YOUR_SERVER;Database=RestaurantDB;..."
+  "DefaultConnection": "Data Source=RestaurantDB.db"
 }
 ```
+The design-time factory in `Data/RestaurantDbContextFactory.cs` uses the same path for the `dotnet ef` commands.
+
+### Opening Hours
+Reservations outside these hours are rejected with `400 Bad Request`:
+```json
+"RestaurantHours": {
+  "Open": "08:00",
+  "Close": "23:00"
+}
+```
+These hours do not match the hours shown on the frontend's home page (11:00–21:00, Sunday from 12:00). See the [project plan](../docs/Project_Plan.md).
 
 ### CORS
-Currently configured to allow:
-- http://localhost:3000 (React default)
+Requests are allowed from:
+- http://localhost:3000 (Create React App default)
 - http://localhost:5173 (Vite default)
 
-Modify in `Program.cs` if using different ports.
+Change this in `Program.cs` if the frontend runs on another port.
+
+## Security
+
+No endpoint requires a login yet. Anyone who can reach the API can read all reservations and orders and change or delete data. An admin login is planned in Phase 4 of the [project plan](../docs/Project_Plan.md).
+
+## Continuous Integration
+
+GitHub Actions (`.github/workflows/dotnet.yml`) restores and builds the backend on every push and pull request to `master`. The workflow also runs `dotnet test`, but there are no test projects yet.
