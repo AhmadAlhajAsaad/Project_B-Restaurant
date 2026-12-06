@@ -31,7 +31,7 @@ Build a full-stack restaurant website where guests can view the menu, book a tab
 | 2. Backend Development | 2 weeks | ✅ Done, validation incomplete | Dec 2025 – Jan 2026 |
 | 3. Frontend Development | 2 weeks | ✅ Done | Dec 2025 – Apr 2026 |
 | 4. Admin Functionality | 1 week | ⏳ Not started | — |
-| 5. Testing & Refinement | 1 week | 🔶 Started (CI build only) | Apr 2026 – |
+| 5. Testing & Refinement | 1 week | 🔶 Started (CI build, documentation) | Apr 2026 – |
 | 6. Deployment (optional) | 1 week | ⏳ Not started | — |
 
 Phases 2 and 3 grew beyond the original plan: online ordering, order history and an overview of all reservations were added.
@@ -54,8 +54,6 @@ Phases 2 and 3 grew beyond the original plan: online ordering, order history and
 - Database design: [DATABASE.md](DATABASE.md)
 - Project plan: this document
 
-> **Open point:** the architecture and database documents still describe SQL Server and a `Users` table, and do not show the `Orders` and `OrderItems` tables. They are updated in Phase 5.
-
 ---
 
 ## Phase 2: Backend Development — ✅ Done, validation incomplete
@@ -76,6 +74,7 @@ Phases 2 and 3 grew beyond the original plan: online ordering, order history and
   - email format for reservations and orders
   - price must not be negative; number of guests must be within a sensible range
   - reservation date must not be in the past (the form checks this, the API does not)
+  - status must be one of the allowed values (the API currently accepts any text)
   - order total must be calculated from menu prices (the API currently stores the total the browser sends)
 
 ### Deliverables
@@ -136,22 +135,21 @@ Phases 2 and 3 grew beyond the original plan: online ordering, order history and
 
 ### Tasks
 - [x] Build the backend with GitHub Actions on every push and pull request to `master`
+- [x] Bring the documentation in line with the code (4 December 2026): the README files, requirements, architecture and database documents now describe SQLite, the `Orders` and `OrderItems` tables and the current status. `SQL_SERVER_OPTIONS.md` was replaced by a section in [DATABASE.md](DATABASE.md#switching-to-sql-server).
 - [ ] Add backend tests (xUnit), starting with the business rules: opening hours, order totals and validation. The CI workflow already runs `dotnet test`, but there are no test projects yet, so that step checks nothing.
 - [ ] Add frontend tests (React Testing Library is already installed) and run them in CI
 - [ ] Finish the server-side validation listed under Phase 2
+- [ ] Use the same opening hours everywhere: the Home page says 11:00–21:00 (Sunday from 12:00), but the API accepts reservations from 08:00 to 23:00
+- [ ] Show the API's reason in the reservation form when a reservation is rejected, for example outside opening hours (the form now says "make sure the backend is running")
 - [ ] Measure the performance targets: pages load in under 2 seconds and the API responds in under 500 ms (NFR-1.1, NFR-1.2)
 - [ ] Test in Chrome, Firefox, Safari and Edge, and on a phone (NFR-7.1, NFR-3.1)
-- [ ] Bring the documentation in line with the code:
-  - README, DATABASE.md and the architecture document: SQLite instead of SQL Server; add `Orders` and `OrderItems`
-  - Func_and_nonfunc.md: mark FR-1.6 (order history) as implemented; .NET 8 instead of .NET 10
-  - Remove `SQL_SERVER_OPTIONS.md`, which is no longer relevant
 - [ ] Stop tracking `RestaurantDB.db` in Git: add `*.db` to `.gitignore` and create the database from the migrations
 
 ### Deliverables
 - Automated backend and frontend tests that run in CI
 - No known high-priority bugs
 - Recorded results of the performance and browser tests
-- Documentation that matches the code
+- Documentation kept in line with the code
 
 ---
 
@@ -181,8 +179,8 @@ In priority order:
 1. **Admin login and protected pages and endpoints** (Phase 4) — closes the privacy gap.
 2. **Admin management pages** for the menu, reservations and orders (Phase 4).
 3. **Server-side validation**, including calculating order totals on the server (Phase 2).
-4. **Automated tests**, so the CI pipeline actually tests something (Phase 5).
-5. **Documentation update** to match the code (Phase 5).
+4. **Opening hours and error messages**: one set of opening hours for the Home page and the API, and show the API's reason when a reservation is rejected (Phase 5).
+5. **Automated tests**, so the CI pipeline actually tests something (Phase 5).
 6. **Deployment**, if there is time (Phase 6).
 
 ## Risks
@@ -194,7 +192,7 @@ In priority order:
 | Order totals come from the browser | An order can be placed with a wrong price | Calculate totals on the server from menu prices |
 | No automated tests | Changes can break features without anyone noticing | Tests for the business rules, run in CI (Phase 5) |
 | Database file is committed to Git | Merge conflicts on a binary file; test data stays in the repository history | Ignore `*.db` and build the database from migrations |
-| Documentation does not match the code | Reviewers and new developers follow the wrong setup (SQL Server) | Documentation update (Phase 5) |
+| Opening hours differ between the Home page and the API | Guests can book at times the Home page says the restaurant is closed | One source for opening hours (Phase 5) |
 
 ## Definition of Done
 
