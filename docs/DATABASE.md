@@ -2,171 +2,203 @@
 
 ## Overview
 
-The Restaurant database uses SQL Server and Entity Framework Core for data management.
+The restaurant database is an **SQLite** database managed with **Entity Framework Core 8**. It is a single file, `Backend/RestaurantAPI/RestaurantDB.db`, so no database server is needed.
+
+- Tables and relationships are defined in `Data/RestaurantDbContext.cs`.
+- The schema is created by migrations in `Migrations/` (currently one: `InitialCreate`).
 
 ## Connection String
 
-Default connection string (update in `appsettings.json`):
+In `Backend/RestaurantAPI/appsettings.json`:
+```json
+"ConnectionStrings": {
+  "DefaultConnection": "Data Source=RestaurantDB.db"
+}
 ```
-Server=localhost;Database=RestaurantDB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true
-```
+The path is relative to the API project folder. The `dotnet ef` tools use the same path through `Data/RestaurantDbContextFactory.cs`.
 
 ## Schema
 
-### Tables
+Types are the SQLite column types from the migration. SQLite does not enforce text lengths, so a maximum length set in the model is not checked by the database.
 
-#### MenuItems
-Stores restaurant menu items.
+### MenuItems
+Stores the dishes on the menu.
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
-| Id | int | PK, Identity | Primary key |
-| Name | nvarchar(200) | NOT NULL | Item name |
-| Description | nvarchar(max) | NOT NULL | Item description |
-| Price | decimal(18,2) | NOT NULL | Item price |
-| Category | nvarchar(max) | NOT NULL | Category (Pizza, Pasta, etc.) |
-| ImageUrl | nvarchar(max) | NULL | Optional image URL |
-| IsAvailable | bit | NOT NULL, Default: 1 | Availability status |
-| CreatedAt | datetime2 | NOT NULL | Creation timestamp |
+| Id | INTEGER | PK, auto-increment | Primary key |
+| Name | TEXT | NOT NULL, max 200 in model | Dish name |
+| Description | TEXT | NOT NULL | Dish description |
+| Price | decimal(18,2) | NOT NULL | Price |
+| Category | TEXT | NOT NULL | Category (Pizza, Pasta, Salad, Dessert, ...) |
+| ImageUrl | TEXT | NULL | Optional image URL |
+| IsAvailable | INTEGER | NOT NULL | Available (1) or not (0); defaults to available |
+| CreatedAt | TEXT | NOT NULL | Creation time (UTC) |
 
-#### Reservations
+### Reservations
 Stores table reservations.
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
-| Id | int | PK, Identity | Primary key |
-| CustomerName | nvarchar(200) | NOT NULL | Customer name |
-| CustomerEmail | nvarchar(200) | NOT NULL | Customer email |
-| CustomerPhone | nvarchar(max) | NOT NULL | Customer phone |
-| ReservationDate | datetime2 | NOT NULL | Reservation date |
-| ReservationTime | time | NOT NULL | Reservation time |
-| NumberOfGuests | int | NOT NULL | Number of guests |
-| SpecialRequests | nvarchar(max) | NULL | Special requests |
-| Status | nvarchar(max) | NOT NULL | Status (Pending/Confirmed/Cancelled) |
-| CreatedAt | datetime2 | NOT NULL | Creation timestamp |
+| Id | INTEGER | PK, auto-increment | Primary key |
+| CustomerName | TEXT | NOT NULL, max 200 in model | Customer name |
+| CustomerEmail | TEXT | NOT NULL, max 200 in model | Customer email |
+| CustomerPhone | TEXT | NOT NULL | Customer phone |
+| ReservationDate | TEXT | NOT NULL | Date of the reservation |
+| ReservationTime | TEXT | NOT NULL | Time of day (`hh:mm:ss`) |
+| NumberOfGuests | INTEGER | NOT NULL | Number of guests |
+| SpecialRequests | TEXT | NULL | Optional special requests |
+| Status | TEXT | NOT NULL | `Pending` (default), `Confirmed` or `Cancelled` |
+| CreatedAt | TEXT | NOT NULL | Creation time (UTC) |
 
-#### Orders
-Stores customer orders.
-
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| Id | int | PK, Identity | Primary key |
-| CustomerName | nvarchar(max) | NOT NULL | Customer name |
-| CustomerEmail | nvarchar(max) | NOT NULL | Customer email |
-| CustomerPhone | nvarchar(max) | NOT NULL | Customer phone |
-| DeliveryAddress | nvarchar(max) | NOT NULL | Delivery address |
-| TotalAmount | decimal(18,2) | NOT NULL | Order total |
-| Status | nvarchar(max) | NOT NULL | Status (New/Preparing/Ready/Delivered/Cancelled) |
-| CreatedAt | datetime2 | NOT NULL | Creation timestamp |
-
-#### OrderItems
-Stores individual items in orders.
+### Orders
+Stores delivery orders.
 
 | Column | Type | Constraints | Description |
 |--------|------|-------------|-------------|
-| Id | int | PK, Identity | Primary key |
-| OrderId | int | FK → Orders(Id) | Foreign key to Orders |
-| MenuItemId | int | NOT NULL | Reference to menu item |
-| MenuItemName | nvarchar(max) | NOT NULL | Item name snapshot |
-| Price | decimal(18,2) | NOT NULL | Price snapshot |
-| Quantity | int | NOT NULL | Quantity ordered |
+| Id | INTEGER | PK, auto-increment | Primary key |
+| CustomerName | TEXT | NOT NULL | Customer name |
+| CustomerEmail | TEXT | NOT NULL | Customer email |
+| CustomerPhone | TEXT | NOT NULL | Customer phone |
+| DeliveryAddress | TEXT | NOT NULL | Delivery address |
+| TotalAmount | decimal(18,2) | NOT NULL | Order total, as sent by the frontend |
+| Status | TEXT | NOT NULL | `New` (default), `Preparing`, `Ready`, `Delivered` or `Cancelled` |
+| CreatedAt | TEXT | NOT NULL | Creation time (UTC) |
+
+### OrderItems
+Stores the dishes in each order.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|-------------|
+| Id | INTEGER | PK, auto-increment | Primary key |
+| OrderId | INTEGER | NOT NULL, FK → Orders(Id), indexed | The order this item belongs to |
+| MenuItemId | INTEGER | NOT NULL | The menu item that was ordered (no foreign key) |
+| MenuItemName | TEXT | NOT NULL | Dish name at the time of ordering |
+| Price | decimal(18,2) | NOT NULL | Price at the time of ordering |
+| Quantity | INTEGER | NOT NULL | Quantity ordered |
+
+`MenuItemName` and `Price` are copied into the order, so old orders keep their original name and price when the menu changes. `MenuItemId` has no foreign key, so a menu item can be deleted without affecting past orders.
 
 ### Relationships
 
-- **Orders → OrderItems**: One-to-Many (cascade delete)
+- **Orders → OrderItems**: one-to-many. Deleting an order also deletes its items (cascade delete).
+- Reservations and MenuItems have no relationships with other tables.
+
+### Status Values
+
+The status columns are plain text. The API does not check them, so any text is accepted. The values listed above are the ones the application uses.
 
 ## Seed Data
 
-Initial menu items are seeded:
-1. Margherita Pizza - $12.99
-2. Pepperoni Pizza - $14.99
-3. Caesar Salad - $9.99
-4. Spaghetti Carbonara - $15.99
-5. Tiramisu - $7.99
+The `InitialCreate` migration adds five menu items:
 
-## Common Queries
+| Id | Name | Category | Price |
+|----|------|----------|-------|
+| 1 | Margherita Pizza | Pizza | 12.99 |
+| 2 | Pepperoni Pizza | Pizza | 14.99 |
+| 3 | Caesar Salad | Salad | 9.99 |
+| 4 | Spaghetti Carbonara | Pasta | 15.99 |
+| 5 | Tiramisu | Dessert | 7.99 |
 
-### Get Available Menu Items by Category
+## Working With the Database
+
+### Open the Database
+Use any SQLite tool, for example:
+- the `sqlite3` command-line tool (included with macOS): `sqlite3 Backend/RestaurantAPI/RestaurantDB.db`
+- [DB Browser for SQLite](https://sqlitebrowser.org/)
+- an SQLite extension for VS Code
+
+### Common Queries
+
+Available menu items in a category:
 ```sql
-SELECT * FROM MenuItems 
+SELECT * FROM MenuItems
 WHERE Category = 'Pizza' AND IsAvailable = 1
 ORDER BY Name;
 ```
 
-### Get Pending Reservations
+Pending reservations:
 ```sql
-SELECT * FROM Reservations 
-WHERE Status = 'Pending' 
+SELECT * FROM Reservations
+WHERE Status = 'Pending'
 ORDER BY ReservationDate, ReservationTime;
 ```
 
-### Get Order Details with Items
+An order with its items:
 ```sql
-SELECT o.*, oi.* 
+SELECT o.Id, o.CustomerName, o.TotalAmount, oi.MenuItemName, oi.Price, oi.Quantity
 FROM Orders o
 INNER JOIN OrderItems oi ON o.Id = oi.OrderId
 WHERE o.Id = 1;
 ```
 
-### Get Today's Reservations
+Today's reservations:
 ```sql
 SELECT * FROM Reservations
-WHERE CAST(ReservationDate AS DATE) = CAST(GETDATE() AS DATE)
+WHERE date(ReservationDate) = date('now', 'localtime')
 ORDER BY ReservationTime;
 ```
 
-## Maintenance
-
-### Backup Database
+Number of rows per table:
 ```sql
-BACKUP DATABASE RestaurantDB 
-TO DISK = 'C:\Backup\RestaurantDB.bak';
+SELECT 'MenuItems' AS TableName, COUNT(*) AS Rows FROM MenuItems
+UNION ALL SELECT 'Reservations', COUNT(*) FROM Reservations
+UNION ALL SELECT 'Orders', COUNT(*) FROM Orders
+UNION ALL SELECT 'OrderItems', COUNT(*) FROM OrderItems;
 ```
 
-### View Table Sizes
-```sql
-SELECT 
-    t.NAME AS TableName,
-    p.rows AS RowCounts
-FROM sys.tables t
-INNER JOIN sys.partitions p ON t.object_id = p.OBJECT_ID
-WHERE t.is_ms_shipped = 0 AND p.index_id IN (0,1)
-ORDER BY p.rows DESC;
+### Back Up the Database
+Stop the API and copy `RestaurantDB.db`. With the API running, use:
+```shell
+sqlite3 Backend/RestaurantAPI/RestaurantDB.db ".backup RestaurantDB-backup.db"
 ```
 
 ## Migration Commands
 
-### Create New Migration
-```powershell
-dotnet ef migrations add MigrationName
-```
+Run these in `Backend/RestaurantAPI`. They need the EF Core tools: `dotnet tool install --global dotnet-ef`.
 
-### Apply Migrations
-```powershell
+Apply all migrations (creates the database if it does not exist):
+```shell
 dotnet ef database update
 ```
 
-### Rollback Migration
-```powershell
+Create a migration after changing a model:
+```shell
+dotnet ef migrations add MigrationName
+```
+
+Roll back to an earlier migration:
+```shell
 dotnet ef database update PreviousMigrationName
 ```
 
-### Remove Last Migration (if not applied)
-```powershell
+Remove the last migration (only if it has not been applied):
+```shell
 dotnet ef migrations remove
 ```
 
+Start with a fresh database: delete `RestaurantDB.db`, then run `dotnet ef database update`.
+
 ## Indexes
 
-Consider adding indexes for better performance:
+`OrderItems.OrderId` is indexed. If the tables grow, these indexes would help the most:
 
-```sql
--- Index on Category for faster filtering
-CREATE INDEX IX_MenuItems_Category ON MenuItems(Category);
+- `MenuItems.Category` — filtering the menu by category
+- `Reservations.ReservationDate` — finding reservations by date
+- `Orders.Status` — finding open orders
 
--- Index on ReservationDate for faster date queries
-CREATE INDEX IX_Reservations_Date ON Reservations(ReservationDate);
-
--- Index on Order Status
-CREATE INDEX IX_Orders_Status ON Orders(Status);
+Add them in `RestaurantDbContext.cs` with `HasIndex`, then create a migration, so the schema stays managed by EF Core:
+```csharp
+modelBuilder.Entity<MenuItem>().HasIndex(e => e.Category);
 ```
+
+## Switching to SQL Server
+
+SQLite is enough for development and a small single-server site. To use SQL Server instead, for example in production:
+
+1. Add the package `Microsoft.EntityFrameworkCore.SqlServer` (version 8) to `RestaurantAPI.csproj`.
+2. Replace `UseSqlite` with `UseSqlServer` in `Program.cs` and in `Data/RestaurantDbContextFactory.cs`.
+3. Change the connection string, for example for SQL Server Express:
+   `Server=localhost\SQLEXPRESS;Database=RestaurantDB;Trusted_Connection=True;TrustServerCertificate=True;`
+4. Delete the `Migrations/` folder and create a new initial migration, because the current migrations contain SQLite-specific types.
+5. Run `dotnet ef database update`.
