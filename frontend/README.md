@@ -1,101 +1,99 @@
 # Frontend
 
-React + TypeScript application for the restaurant website.
+React 18 + TypeScript application for the restaurant website, created with Create React App.
 
 ## Quick Start
 
-1. Install dependencies: `npm install`
-2. Update API URL in `src/services/api.ts` if needed
-3. Start development server: `npm start`
+1. Start the backend first (see the [main README](../README.md)); it runs at http://localhost:5000.
+2. Install dependencies: `npm install`
+3. Start the development server: `npm start`
 4. Open http://localhost:3000
 
 ## Project Structure
 
 ```
 src/
-├── pages/              # Page components
-│   ├── Home.tsx
+├── pages/                     Page components (each with an optional .css file)
+│   ├── Home.tsx               Home.css
 │   ├── Menu.tsx
 │   ├── Reservations.tsx
-│   └── Order.tsx
-├── services/           # API service layer
-│   ├── api.ts
+│   ├── AllReservations.tsx    AllReservations.css
+│   ├── Order.tsx
+│   └── Orders.tsx             Orders.css
+├── services/                  API calls (Axios)
+│   ├── api.ts                 Axios client and API base URL
 │   ├── menuService.ts
 │   ├── reservationService.ts
 │   └── orderService.ts
-├── types/              # TypeScript type definitions
-│   └── index.ts
-├── App.tsx             # Main app component with routing
-├── index.tsx           # Application entry point
-└── index.css           # Global styles
+├── types/
+│   └── index.ts               TypeScript interfaces (MenuItem, Reservation, Order, ...)
+├── App.tsx                    Navigation bar and routes
+├── index.tsx                  Application entry point
+└── index.css                  Global styles
 ```
+
+## Pages
+
+| Route | Page | What it does |
+|---|---|---|
+| `/` | Home | Welcome section, feature highlights, and restaurant information: opening hours, location, contact |
+| `/menu` | Menu | All menu items with prices and descriptions, filtered by category |
+| `/reservations` | Reservations | Form to book a table: name, email, phone, date, time, number of guests, special requests |
+| `/order` | Order Online | Browse the menu, add items to a cart, change quantities, enter delivery details and place the order |
+| `/orders` | Order History | Table of all orders: customer, contact details, date, total, status and items |
+| `/all-reservations` | All Reservations | Overview of all reservations with their status |
+
+**Note:** Order History and All Reservations show every customer's personal details to anyone who opens the page. They will move behind an admin login (see the [project plan](../docs/Project_Plan.md)).
 
 ## Available Scripts
 
-- `npm start` - Start development server
-- `npm run build` - Build for production
-- `npm test` - Run tests
-- `npm run eject` - Eject from Create React App
+- `npm start` - Start the development server
+- `npm run build` - Build for production into `build/`
+- `npm test` - Run tests (there are no test files yet)
+- `npm run eject` - Eject from Create React App (one-way; not recommended)
 
 ## Configuration
 
 ### API Base URL
-Update in `src/services/api.ts`:
+Set in `src/services/api.ts`:
 ```typescript
-const API_BASE_URL = 'https://localhost:7001/api';
+const API_BASE_URL = 'http://localhost:5000/api';
 ```
+Change it if the backend runs on another port.
 
-## Features
+## Validation and Errors
 
-### Home Page
-- Welcome section
-- Feature highlights
-- Navigation to other pages
-
-### Menu Page
-- Display all menu items
-- Filter by category
-- View prices and descriptions
-
-### Reservations Page
-- Form to book a table
-- Date/time selection
-- Guest count selection
-
-### Order Page
-- Browse menu items
-- Add to cart
-- Adjust quantities
-- Enter delivery information
-- Place order
+- The reservation form uses the browser's built-in validation: required fields, email format, and no dates in the past. The phone field is not checked beyond being required.
+- When the API cannot be reached, pages show an error message asking you to check that the backend is running.
+- Known issue: when the API rejects a reservation because it is outside opening hours, the form shows the same "make sure the backend is running" message instead of the real reason.
 
 ## Styling
 
-The application uses vanilla CSS with a modern, clean design:
-- Responsive grid layouts
-- Card-based components
-- Smooth transitions and hover effects
-- Professional color scheme
+Plain CSS, no UI library:
+- Card-based layouts that use CSS Grid and wrap to fit the screen width
+- A mobile breakpoint on the home page only; other pages have not been tested on phones yet
 
 ## Making Changes
 
 ### Adding a New Page
-1. Create component in `src/pages/`
-2. Add route in `App.tsx`
-3. Add navigation link in navbar
+1. Create the component in `src/pages/`
+2. Add a route in `App.tsx`
+3. Add a link in the navigation bar in `App.tsx`
 
 ### Adding API Calls
 1. Define types in `src/types/index.ts`
-2. Create service in `src/services/`
-3. Use service in page components
+2. Add a function to a service in `src/services/`
+3. Call the service from the page component
 
 ## Troubleshooting
 
-### CORS Errors
-- Ensure backend is running
-- Check CORS configuration in backend `Program.cs`
-- Verify API URL in `services/api.ts`
+### "Failed to load ... make sure the backend is running"
+- Check that the API is running at http://localhost:5000 (open http://localhost:5000/swagger).
+- Check that `API_BASE_URL` in `src/services/api.ts` matches the API's address.
 
-### Build Errors
-- Clear node_modules: `rm -rf node_modules; npm install`
-- Clear cache: `npm cache clean --force`
+### CORS errors
+- The API only allows `http://localhost:3000` and `http://localhost:5173`. If the frontend runs on another port, add it in the backend's `Program.cs`.
+
+### Build errors
+- Reinstall dependencies: delete `node_modules`, then run `npm install`
+- Clear the npm cache: `npm cache clean --force`
